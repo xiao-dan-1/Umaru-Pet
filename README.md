@@ -65,15 +65,23 @@
   </table>
 </div>
 
-## 安装
+<h2 align="center"><a name="安装"></a>把小埋带回桌面</h2>
 
-在 `umaru-pet.zip` 所在的文件夹里打开本地 AI Agent，发给它这段话。
+<div align="center">
 
-> 请按下面的说明，用当前目录的 umaru-pet.zip 安装并验证 Codex 桌宠小埋。<br>
-> <https://github.com/xiao-dan-1/Umaru-Pet/blob/main/docs/PROJECT_SPEC.md>
+把安装包和这段话交给本地 AI 助手
 
-装好后，在 Codex 的 **设置 → 智能伙伴** 中选择 **Umaru Pet**。输入 `/pet` 即可显示或隐藏小埋。
+```text
+用 umaru-pet.zip 安装 Codex 桌宠
+按 docs/PROJECT_SPEC.md 验证
+github.com/xiao-dan-1/Umaru-Pet
+```
 
-<sub>仓库不含安装包。已有原画可按上面的说明在本地构建。</sub>
+**Codex 设置 → 智能伙伴 → Umaru Pet**<br>
+`/pet` 显示或隐藏　·　[安装指南](docs/PROJECT_SPEC.md)
 
-<sub>《干物妹！小埋》非官方同人作品，仅供本地个人使用。未经授权，请勿出售或分发。</sub>
+</div>
+
+<p align="center">
+  <sub>仓库不含安装包 · 非官方同人，仅供个人使用</sub>
+</p>
