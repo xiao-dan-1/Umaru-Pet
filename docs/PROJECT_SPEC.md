@@ -32,11 +32,11 @@
 | 命令 | 用途 |
 | --- | --- |
 | `npm run build` | 生成基础图集、合成动画、打包并更新预览 |
-| `npm run preview:smooth` | 从已有图集重新导出九个状态的 GIF、连播、待机与工作对照和本地对比页 |
+| `npm run preview:smooth` | 从已有图集导出 README 九宫格、单项 GIF、连播、待机与工作对照和本地对比页 |
 | `npm run build:windows` | 在 Windows 上从成品图集提取工作动作，编译并自检本地助手 |
 | `npm run verify` | 检查文件结构、动画与本机安装副本 |
-| `npm run verify:self-test` | 运行上述检查，并确认三种错误输入都会被拒绝 |
-| `npm run verify:browser` | 在 Chromium 中验证待机和工作动画、窄屏布局和控制按钮 |
+| `npm run verify:self-test` | 检查图集与 README 预览，并验证五种错误输入都会被拒绝 |
+| `npm run verify:browser` | 在 Chromium 中验证九宫格加载、动画、备用入口及本地对比页 |
 
 构建只写入项目目录。如果安装副本与新构建不一致，自检会报告差异。
 
@@ -47,7 +47,8 @@
 - WebP 共 34 页，每页都是 `1536 × 1872` 的 RGBA 图集。每格 `192 × 208`，每行从左到右使用的格数依次为 `6, 8, 8, 4, 5, 8, 6, 6, 6`。
 - 每轮播放 1640 毫秒，无限循环。待机和工作由 WebP 自身的时间轴驱动，其余七种动作由列切换驱动，对应图格在各页保持一致。
 - 未使用的图格完全透明，所有透明像素的 RGB 均为零。
-- `docs/images/states/` 下的九张 GIF 按 Codex 状态名保存。`docs/images/idle-work.gif` 并排展示待机和工作，`docs/images/actions.gif` 连播九种动作。GIF 仅用于预览。
+- README 只加载 `docs/images/gallery.svg`。它内嵌各动作的 WebP 帧，按各自的时长循环播放。开启减少动态效果时，同一文件的 `#still` 视图显示首帧。
+- `docs/images/states/` 下的九张 GIF 可通过「单独查看 GIF」按需打开。`docs/images/idle-work.gif` 并排展示待机和工作，`docs/images/actions.gif` 连播九种动作。
 
 ## Windows 长任务动画
 
@@ -63,7 +64,9 @@
 
 ## 验证范围
 
-自检会检查图集尺寸、透明区、边距、动画时长、显示名和本机副本。三个反例分别验证单页图集误用动画、清单 ID 与目录不符、桌宠显示名偏离项目名称。
+自检会检查图集尺寸、透明区、边距、动画时长、显示名和本机副本。反例覆盖单页图集误用动画、清单 ID 与目录不符、显示名偏离项目名称、README 额外加载 GIF 和预览未预留高度。
+
+浏览器检查在本地延迟九宫格图片响应，核对安装区的位置、图片请求数和九个动作的变化。另行模拟 HTTP 503 和减少动态效果。该检查不依赖 GitHub，也无法保证其图片服务始终可用。
 
 浏览器检查使用 `dist/previews/umaru-compare.html` 对照图集本身的动作效果。该页面单独循环各行，无法证明客户端会始终显示工作行。实际桌宠的触发时机与视觉体验仍需在桌面上验证。
 

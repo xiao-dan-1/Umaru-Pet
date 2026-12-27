@@ -4,6 +4,7 @@ const os = require('node:os')
 const path = require('node:path')
 const sharp = require('./load-sharp.cjs')
 const product = require('../../package.json')
+const { cells, height: galleryHeight } = require('./readme-gallery.cjs')
 
 const root = path.resolve(__dirname, '../..')
 const packageRoot = path.join(root, 'dist', 'pets')
@@ -157,13 +158,39 @@ async function verifyInstalledCopy(projectAtlas, installedAtlas) {
   return true
 }
 
+function checkReadme(readme) {
+  const images = (readme.match(/<img\b[^>]*>|!\[[^\]]*\]\([^)]*\)/gi) || [])
+    .filter(tag => tag.includes('docs/images/'))
+  assert.equal(images.length, 1, 'README should load one preview image')
+  assert.match(images[0], /src="docs\/images\/gallery\.svg"/)
+  assert.ok(images[0].includes(`height="${galleryHeight}"`), 'README must reserve the gallery height')
+  const links = [...readme.matchAll(/\[([^\]]+)\]\(docs\/images\/states\/([\w-]+)\.gif\)/g)]
+  assert.deepEqual(links.map(([, label, name]) => [name, label]), cells, 'missing or misordered fallback links')
+}
+
+function verifyGallery(readme) {
+  checkReadme(readme)
+  const images = path.join(root, 'docs', 'images')
+  const gallery = fs.readFileSync(path.join(images, 'gallery.svg'), 'utf8')
+  const originalBytes = cells.reduce((sum, [name]) =>
+    sum + fs.statSync(path.join(images, 'states', name + '.gif')).size, 0)
+  assert.ok(Buffer.byteLength(gallery) < originalBytes, 'gallery must be smaller than the separate GIFs')
+  assert.deepEqual([...gallery.matchAll(/<text [^>]+>([^<]+)<\/text>/g)].map(m => m[1]), cells.map(c => c[1]))
+  assert.doesNotMatch(gallery, /<script\b|\bhref="(?!#|data:image\/webp;base64,)|@import|url\(/i)
+  console.log(`PASS README: one gallery, ${Buffer.byteLength(gallery)} bytes, ${cells.length} GIF links`)
+  return 7
+}
+
 async function expectFailure(label, fn) {
   let failed = false
   try { await fn() } catch (error) { failed = true; console.log(`NEGATIVE PASS ${label}: ${error.message}`) }
   assert.ok(failed, `negative test did not fail: ${label}`)
 }
 
-async function selfTest() {
+async function selfTest(readme) {
+  await expectFailure('extra inline GIF rejected', () => checkReadme(readme + '\n![idle](docs/images/states/idle.gif)'))
+  await expectFailure('unreserved gallery height rejected', () => checkReadme(readme.replace(/<img\b[^>]*>/, tag =>
+    tag.replace(/ height="\d+"/, ''))))
   await expectFailure('static package rejects animated atlas', () => verifyPackage(path.join(packageRoot, 'umaru-smooth'), { animated: false }))
   const dir = path.join(packageRoot, 'umaru-smooth')
   const { manifest } = readManifest(dir)
@@ -180,7 +207,8 @@ async function main() {
   if (fs.existsSync(path.join(packageRoot, 'umaru'))) {
     packageSpecs.unshift({ name: 'umaru', animated: false, label: 'Local reference' })
   }
-  let assertions = 0
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
+  let assertions = verifyGallery(readme)
   for (const spec of packageSpecs) {
     const result = await verifyPackage(path.join(packageRoot, spec.name), spec)
     assertions += result.usedCells.length + 5
@@ -198,7 +226,7 @@ async function main() {
     }
     console.log(`PASS ${spec.label}: ${spec.animated ? `${result.pages} pages, ${result.idleCells} idle poses, ${result.workCells} work poses` : 'static atlas'}`)
   }
-  if (process.argv.includes('--self-test')) { await selfTest(); assertions += 3 }
+  if (process.argv.includes('--self-test')) { await selfTest(readme); assertions += 5 }
   assert.ok(assertions > 0, 'verification executed zero assertions')
   console.log(`VERIFY PASS: ${assertions} assertions, ${packageSpecs.length} atlases, geometry, timing and transparent cells checked.`)
   if (!process.argv.includes('--self-test')) console.log('VERIFY NOTE: negative mutation tests were not run. Use npm run verify:self-test.')
