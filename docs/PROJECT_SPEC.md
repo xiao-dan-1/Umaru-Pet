@@ -2,17 +2,21 @@
 
 ## 安装与校验
 
-1. 使用用户提供的 `umaru-pet.zip` 或本地的 `dist/packages/umaru-pet.zip`。只有源码时，先检查下方的原画和依赖是否齐全。齐全就运行 `npm run build`，缺少原画则请用户提供本地安装包。
-2. 将包内的 `umaru-smooth` 文件夹安装到当前用户的 Codex 宠物目录。Windows 默认路径是 `%USERPROFILE%\.codex\pets\umaru-smooth\`。如果设置了 `CODEX_HOME`，使用该目录下的 `pets/umaru-smooth/`。保留其他桌宠和用户设置。
-3. 对照安装包，逐字节核对目标目录下的 `pet.json` 和 `spritesheet.webp`。清单的 `id` 应为 `umaru-smooth`，显示名应为 `Umaru Pet`。已安装且两份文件都一致时可以跳过复制。
+1. 优先使用用户提供的 **`umaru-pet.zip`**，也可使用项目中的 `dist/packages/umaru-pet.zip`。若两处都没有，按[本地构建](#本地构建)生成安装包。缺少原画时，请用户提供安装包或其本地路径。
+2. 检查包内的 **`umaru-smooth/`** 文件夹。里面应有 `pet.json` 和 `spritesheet.webp`。确认清单的 `id` 为 `umaru-smooth`、`displayName` 为 `Umaru Pet`、`spritesheetPath` 为 `spritesheet.webp`。
+3. 在 `CODEX_HOME` 下找到或创建 **`pets/umaru-smooth/`**。若未设置 `CODEX_HOME`，Windows 默认路径为 `%USERPROFILE%\.codex\pets\umaru-smooth\`。只复制上一步的两个文件，跳过内容相同的文件，保留其他桌宠和用户设置。
+4. 将已安装的两个文件与 ZIP 内的对应文件**逐字节比较**，报告安装位置和比对结果。实际显示效果仍需在 Codex 中查看。
 
 如果列表中找不到小埋，检查文件夹是否多嵌套了一层，再刷新列表或重启客户端。移除时，切换到其他桌宠，将 `umaru-smooth` 移出 `pets` 即可。
 
 ## 本地构建
 
-`npm run build` 生成安装包 `dist/packages/umaru-pet.zip`，并从成品动画导出 README 的预览。桌宠名称取自 `package.json` 的 `displayName`。内部 ID 和文件夹名沿用已有安装，便于直接更新。
+已有安装包可以跳过构建。只有源码时，还需准备以下六张原画，仓库不提供这些文件。
 
-需要 Node.js、`sharp` 0.35 或更高版本和本地原画目录 `assets/strips/`、`assets/smooth/`。原画不随仓库分发。打包在 Windows 上使用系统的 `tar.exe`，其他平台使用 `zip`。
+- `assets/strips/` 下的 `home.png`、`dash.png`、`cheer.png`、`flop.png`、`quiet.png`
+- `assets/smooth/cels.png`
+
+准备好 Node.js 和 `sharp` 0.35 或更高版本后，在项目根目录运行 `npm run build`。脚本生成 `dist/packages/umaru-pet.zip` 并更新 README 预览图。打包在 Windows 上使用系统的 `tar.exe`，其他平台使用 `zip`。
 
 浏览器检查还需要 `playwright` 和 Chromium。项目会查找本地模块和 Codex 运行时中的副本，也可以通过 `CODEX_SHARP_PATH` 和 `CODEX_PLAYWRIGHT_PATH` 指定模块目录。`package.json` 未声明这两个依赖，单独运行 `npm install` 无法配齐构建环境。
 
@@ -29,6 +33,7 @@
 
 ## 文件约定
 
+- 桌宠名称取自 `package.json` 的 `displayName`。内部 ID 和文件夹名沿用已有安装，便于直接更新。
 - ZIP 中只有一个桌宠文件夹，包含 `pet.json` 和 `spritesheet.webp`。目录名与清单 `id` 一致。精灵图路径必须是目录内的相对路径。
 - WebP 共 34 页，每页都是 `1536 × 1872` 的 RGBA 图集。每格 `192 × 208`，每行从左到右使用的格数依次为 `6, 8, 8, 4, 5, 8, 6, 6, 6`。
 - 每轮播放 1640 毫秒，无限循环。待机和工作由 WebP 自身的时间轴驱动，其余七种动作由列切换驱动，对应图格在各页保持一致。
