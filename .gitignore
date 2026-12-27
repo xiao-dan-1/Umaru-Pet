@@ -1,0 +1,22 @@
+# Local agent instructions are consumed by Codex but are not repository content.
+AGENTS.md
+
+# Generated pet packages, previews, and QA reports.
+dist/
+reports/
+
+# Source images and generated prompts can be large and are kept locally.
+assets/
+
+# Machine-local dependencies and test output.
+node_modules/
+coverage/
+.cache/
+tmp/
+temp/
+*.log
+
+# Local configuration and secrets. Keep shareable templates named *.example.
+.env
+.env.local
+.env.*.local

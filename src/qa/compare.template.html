@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小埋的动作对照</title>
+<style>
+:root{color-scheme:light;--bg:#fffaf3;--fg:#43281e;--fine:#e6d9cb;--orange:#b04612;--card:#fffefd;--size:round(down,min(31vw,24vh,192px),12px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:15px "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+body.dark{color-scheme:dark;--bg:#1e1a20;--fg:#f7ede4;--card:#2a252c;--fine:#50454b;--orange:#ffac6c}
+main{margin:0 auto;max-width:710px;padding:clamp(18px,5vh,48px) 16px}
+header,.buttons,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font-size:clamp(22px,4vw,29px);letter-spacing:-.02em;margin:0;font-weight:800}
+button{border:1px solid var(--fine);background:var(--card);color:inherit;cursor:pointer;border-radius:30px;padding:8px 13px;font:inherit;font-size:13px}
+button:hover,button:focus-visible{border-color:var(--orange);color:var(--orange)}
+.grid{margin-top:23px;display:grid;grid-template-columns:minmax(56px,14%) 1fr 1fr;background:var(--card);border:1px solid var(--fine);border-radius:20px;overflow:hidden}
+.grid>div{display:grid;place-items:center;padding:16px 0;font-weight:650}
+.grid>div:nth-child(n+4){border-top:1px solid var(--fine)}
+.grid>div:nth-child(3n){border-left:1px solid var(--fine);color:var(--orange)}
+.grid>div:nth-child(3n+1){font-size:14px;opacity:.78}
+.cel{width:var(--size);aspect-ratio:12 / 13;background-repeat:no-repeat;background-size:800% 900%;display:block}
+.old{background-image:url(data:image/webp;base64,ORIGINALDATA)}
+.new{background-image:url(data:image/webp;base64,SMOOTHDATA)}
+footer{margin-top:17px;font-size:13px;line-height:1.7;opacity:.78}
+body.small{--size:round(down,min(27vw,96px),12px)}
+@media(max-width:480px){.grid>div{padding:12px 0}header{gap:15px}main{padding:18px 10px}.grid{margin-top:15px}}
+</style>
+<main>
+<header><h1>小埋的动作对照</h1><div class="buttons">
+<button id="size" type="button">缩到 96 像素</button>
+<button id="theme" type="button">深色背景</button>
+</div></header>
+<section class="grid" aria-label="待机和工作动作优化前后的同步对照">
+<div></div><div>优化前</div><div>优化后</div>
+<div>待机</div><div><span class="cel old" data-row="0"></span></div><div><span class="cel new" data-row="0"></span></div>
+<div>工作</div><div><span class="cel old" data-row="7"></span></div><div><span class="cel new" data-row="7"></span></div>
+</section>
+<footer><span>两边使用相同的 Codex 切帧间隔，连续循环播放。</span><span>实际显示大小随桌宠设置变化。</span></footer>
+</main>
+<script>
+const size=document.getElementById("size"),theme=document.getElementById("theme");
+size.onclick=()=>size.textContent=document.body.classList.toggle("small")?"放大查看":"缩到 96 像素";
+theme.onclick=()=>theme.textContent=document.body.classList.toggle("dark")?"浅色背景":"深色背景";
+function run(row,ms){
+ const cells=Array.from(document.querySelectorAll('[data-row="'+row+'"]'))
+ let index=0
+ function step(){
+   for(const c of cells)c.style.backgroundPosition=(100*index/7)+"% "+(100*row/8)+"%";
+   const delay=ms[index];index=(index+1)%ms.length;setTimeout(step,delay)
+ }
+ step()
+}
+run(0,[1680,660,660,840,840,1920])
+run(7,[120,120,120,120,120,220])
+</script>
+</html>
