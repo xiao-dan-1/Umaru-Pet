@@ -2,16 +2,25 @@
 
 ## 安装与校验
 
-1. 优先使用用户提供的 **`umaru-pet.zip`**，也可使用项目中的 `dist/packages/umaru-pet.zip`。若两处都没有，按[本地构建](#本地构建)生成安装包。缺少原画时，请用户提供安装包或其本地路径。
-2. 检查包内的 **`umaru-smooth/`** 文件夹。里面应有 `pet.json` 和 `spritesheet.webp`。确认清单的 `id` 为 `umaru-smooth`、`displayName` 为 `Umaru Pet`、`spritesheetPath` 为 `spritesheet.webp`。
-3. 在 `CODEX_HOME` 下找到或创建 **`pets/umaru-smooth/`**。若未设置 `CODEX_HOME`，Windows 默认路径为 `%USERPROFILE%\.codex\pets\umaru-smooth\`。只复制上一步的两个文件，跳过内容相同的文件，保留其他桌宠和用户设置。
-4. 将已安装的两个文件与 ZIP 内的对应文件**逐字节比较**，报告安装位置和比对结果。实际显示效果仍需在 Codex 中查看。
+安装使用预先构建好的 [Umaru Pet v1.0.0](https://github.com/xiao-dan-1/Umaru-Pet/releases/download/v1.0.0/umaru-pet.zip)。AI 助手可以直接完成以下步骤，无需克隆仓库、安装 Node.js 或编译程序。
+
+1. 从上面的链接下载 `umaru-pet.zip` 到临时目录。若用户已提供同一版本的安装包，直接使用。GitHub 自动生成的源码压缩包不含桌宠文件。
+2. 核对 ZIP 的 SHA-256 与下方值是否一致。不一致时停止安装，保留现有桌宠。
+3. 检查 ZIP 仅包含 `umaru-smooth/pet.json` 和 `umaru-smooth/spritesheet.webp` 两个普通文件。确认清单的 `id` 为 `umaru-smooth`、`displayName` 为 `Umaru Pet`、`spritesheetPath` 为 `spritesheet.webp`。
+4. 将两个文件放进 `CODEX_HOME` 下的 `pets/umaru-smooth/`，缺少目录时创建。未设置 `CODEX_HOME` 时默认使用 `~/.codex/pets/umaru-smooth/`，Windows 对应 `%USERPROFILE%\.codex\pets\umaru-smooth\`。跳过内容一致的文件，保留其他桌宠和用户设置。
+5. 将安装后的两个文件与 ZIP 内的对应文件逐字节比较，报告安装位置和校验结果。提醒用户在 Codex 的 **设置 → 智能伙伴** 中选择 **Umaru Pet**。实际显示效果仍需在客户端中查看。
+
+**v1.0.0 安装包 SHA-256**
+
+```text
+97826d061259b5d5ddcd902660982ff3457a985b566cd468cef103235949c8a8
+```
 
 如果列表中找不到小埋，检查文件夹是否多嵌套了一层，再刷新列表或重启客户端。移除时，切换到其他桌宠，将 `umaru-smooth` 移出 `pets` 即可。
 
 ## 本地构建
 
-已有安装包可以跳过构建。只有源码时，还需准备以下六张原画，仓库不提供这些文件。
+以下步骤供维护者重新生成安装包。构建需要六张本地原画，仓库不提供这些文件。
 
 - `assets/strips/` 下的 `home.png`、`dash.png`、`cheer.png`、`flop.png`、`quiet.png`
 - `assets/smooth/cels.png`
