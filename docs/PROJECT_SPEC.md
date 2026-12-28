@@ -8,14 +8,26 @@
 
 | 目标 | 入口 |
 | --- | --- |
-| 安装桌宠 | `dist/packages/umaru-pet.zip` |
+| 安装桌宠 | [使用本地 ZIP 或已解压的文件夹](#安装与校验) |
 | 重新生成 | `npm run build` |
 | 检查生成结果 | `npm run verify:self-test` |
 | 检查浏览器预览 | `npm run verify:browser` |
 
 ## 安装与校验
 
-安装包只包含两个文件。
+### 选择安装来源
+
+**Codex v1** 是桌宠格式。GitHub Release **v1.0.0** 是旧版发布包，使用 34 页动画 WebP，与当前要求的单页静态图集不兼容。即使 ZIP 同名，也要先检查图集。
+
+1. 用户提供了 ZIP 或 `umaru-smooth` 文件夹时，直接校验指定来源。
+2. 未指定来源时，只在 Umaru Pet 项目根目录下依次检查 `dist/packages/umaru-pet.zip` 和 `dist/pets/umaru-smooth/`。前者不存在时再检查后者。
+3. 如果找不到项目或安装包，请用户提供兼容的 ZIP、已解压的文件夹或完整路径。不要扩大搜索范围，也不要自动下载旧版。
+
+GitHub 源码不含 `dist/` 和原画。只有仓库链接时无法直接安装。已备齐五张原画的维护者可以[从本地原画构建](#本地构建)。
+
+### 安装前检查
+
+确认安装包仅含以下两个普通文件。若来源是已解压的文件夹，直接检查其中的文件。
 
 ```text
 umaru-smooth/
@@ -23,7 +35,14 @@ umaru-smooth/
 └── spritesheet.webp
 ```
 
-解压后，将整个 `umaru-smooth` 文件夹放进 Codex 的 `pets` 目录。最终路径应为
+- **清单**　`pet.json` 的 `id` 为 `umaru-smooth`，`displayName` 为 `umaru`，`spritesheetPath` 为 `spritesheet.webp`。
+- **图集**　`spritesheet.webp` 必须是单页、带透明通道的 1536 × 1872 像素 WebP。详见[图集规格](#图集)。
+
+若文件无法读取、校验失败或无法确认格式，停止安装并说明原因，保留现有桌宠和设置。请用户提供可校验的来源后再继续。
+
+### 安装与启用
+
+将校验通过的两个文件复制到以下目录，目录不存在时创建。跳过内容相同的文件，保留其他桌宠和用户设置。
 
 ```text
 CODEX_HOME/pets/umaru-smooth/
@@ -31,7 +50,7 @@ CODEX_HOME/pets/umaru-smooth/
 
 未设置 `CODEX_HOME` 时，Windows 默认位置是 `%USERPROFILE%\.codex\pets\umaru-smooth\`，其他系统默认位置是 `~/.codex/pets/umaru-smooth/`。
 
-**校验**　确认安装目录中的两个文件与 ZIP 内的对应文件逐字节一致。有本地构建产物时，也可以在项目根目录运行 `npm run verify`，核对安装包、构建结果和已安装的副本。
+**校验**　将安装后的两个文件与来源 ZIP 或文件夹中的对应文件逐字节比较，报告实际安装路径和比对结果。若有完整的本地构建产物，还可以在项目根目录运行 `npm run verify`。
 
 **启用**　在 Codex 的 **设置 → 智能伙伴** 中选择 **umaru**。如果列表没有更新，请检查文件夹是否多嵌套了一层，再刷新列表或重启客户端。
 
