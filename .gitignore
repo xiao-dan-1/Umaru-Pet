@@ -1,5 +1,6 @@
 # Local agent instructions are consumed by Codex but are not repository content.
 AGENTS.md
+docs/PROJECT_REVIEW.md
 
 # Generated pet packages, previews, and QA reports.
 dist/
