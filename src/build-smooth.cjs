@@ -1,19 +1,19 @@
-// Rebuild the local Codex pet from the supplied animation cels and base sheet.
+// Build the installable atlas and the separate smooth preview from source art.
 // Node.js with sharp >= 0.35. Run with `npm run build:smooth` from the project.
 const fs = require('node:fs')
 const path = require('node:path')
 const assert = require('node:assert/strict')
 const sharp = require('./qa/load-sharp.cjs')
 const product = require('../package.json')
+const durations = require('./timing.cjs')
+const { petId, spriteName, archiveName, checkDistribution } = require('./distribution.cjs')
 const project = path.resolve(__dirname,'..')
-// Keep the installed pet ID stable when its public name changes.
-const petId = 'umaru-smooth'
-const dest = path.join(project, 'dist', 'pets', petId)
-const cellW = 192, cellH = 208
-const dimensions = {cels:[4,4]}
-async function extract(name) {
-  const [cols,rows]=dimensions[name]
-  const {data,info}=await sharp(path.join(project,'assets','smooth',name+'.png')).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+const dist = path.join(project, 'dist')
+const previews = path.join(dist, 'previews')
+const dest = path.join(dist, 'pets', petId)
+
+async function extract(folder, name, cols, rows) {
+  const {data,info}=await sharp(path.join(project,'assets',folder,name+'.png')).ensureAlpha().raw().toBuffer({resolveWithObject:true})
   const {width:w,height:h}=info
   const count=w*h,owner=new Int32Array(count),q=new Int32Array(count)
   const pieces=[]
@@ -42,8 +42,7 @@ async function extract(name) {
     }
   }
   pieces.sort((a,b)=>a.index-b.index)
-  console.log(name,pieces.map(a=>`${a.index} [${a.l},${a.t}] ${a.w}x${a.h}`).join('  '))
-  assert.equal(pieces.length,cols*rows)
+  assert.equal(pieces.length,cols*rows, `unexpected pose count in ${name}.png`)
   return pieces.map((a,i)=>{
     assert.equal(a.index,i)
     assert(a.l>0&&a.r<w-1&&a.t>0&&a.b<h-1,`source cut off: ${name} ${i}`)
@@ -60,7 +59,6 @@ async function extract(name) {
 }
 
 const W=192,H=208,aw=W*8,ah=H*9, opts=(width,height)=>({raw:{width,height,channels:4}})
-const startSheet=path.join(project,'dist','pets','umaru-live','spritesheet.webp')
 function block(pixels,srcWidth,left,top,width,height) {
   const buf=Buffer.alloc(width*height*4)
   for (let y=0;y<height;y++){
@@ -74,10 +72,49 @@ function place(source,target,tw,x,y,w,h){
     source.copy(target,4*((y+j)*tw+x),j*4*w,(j+1)*4*w)
   }
 }
+// Both outputs share these seven rows. Rows 0 and 7 come from the registered cels.
+async function makeBase() {
+  const pixels = Buffer.alloc(aw * ah * 4)
+  const dash = await extract('strips', 'dash', 4, 2)
+  const cheer = await extract('strips', 'cheer', 3, 3)
+  const flop = await extract('strips', 'flop', 4, 2)
+  const quiet = await extract('strips', 'quiet', 3, 4)
+
+  async function drawRow(row, poses, scale, lift = []) {
+    assert.equal(poses.length, durations[row].length)
+    for (const [col, pose] of poses.entries()) {
+      const ratio = Array.isArray(scale) ? scale[col] : scale
+      const w = Math.round(pose.width * ratio)
+      const h = Math.round(pose.height * ratio)
+      const left = Math.floor((W - w) / 2)
+      const top = 201 - (lift[col] ?? 0) - h
+      assert(left >= 5 && top >= 5 && top + h <= H - 5, `margin ${row},${col}`)
+      const data = await sharp(pose.buf, opts(pose.width, pose.height))
+        .resize(w, h, { fit: 'fill', kernel: 'lanczos3' }).raw().toBuffer()
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = 4 * (y * w + x)
+        if (data[i + 3] < 5) continue
+        const offset = (row * H + top + y) * aw + col * W
+        data.copy(pixels, 4 * (offset + left + x), i, i + 4)
+        // Mirror within the whole cell so odd widths keep their original alignment.
+        if (row === 1) data.copy(pixels, 4 * (offset + H * aw + W - 1 - left - x), i, i + 4)
+      }
+    }
+  }
+
+  await drawRow(1, dash, .454, [14, 0, 0, 8, 16, 0, 0, 8])
+  await drawRow(3, cheer.slice(0, 4), .504)
+  await drawRow(4, cheer.slice(4), .454, [0, 16, 33, 14, 0])
+  await drawRow(5, flop, [.443, .44, .426, .407, .427, .423, .416, .401])
+  await drawRow(6, quiet.slice(0, 6), .559)
+  await drawRow(8, quiet.slice(6), .56)
+  return pixels
+}
+
 // Keep the cloak, feet, bag and right hand on one fixed registration.
 // The lids, lips and moving arm are discrete drawings picked from the cel sheet.
 async function makeActors(){
-  const poses=await extract('cels')
+  const poses=await extract('smooth', 'cels', 4, 4)
   const sheets=poses.map(({buf,width,height,left,top},i)=>{
     const result=Buffer.alloc(264*276*4)
     const x=left-[26,339,653,966][i%4]+1, y=top-[12,326,640,953][i>>2]+1
@@ -132,6 +169,24 @@ const period=lengths.reduce((a,b)=>a+b,0)
 function actor(sets,step,row){
   return row===0 ? sets.idles[story[step][0]] : sets.work[story[step][1]-4]
 }
+async function encodeStaticAtlas(sets, base) {
+  const pixels = Buffer.from(base)
+  const blink = [0, 4, 1, 3, 2, 5]
+  for (const [column, pose] of blink.entries()) {
+    place(sets.idles[pose], pixels, aw, W * column, 0, W, H)
+    // Six evenly spaced drawings span reaching, biting, chewing and lowering the hand.
+    place(sets.work[column * 2], pixels, aw, W * column, 7 * H, W, H)
+  }
+  const bytes = await sharp(pixels, opts(aw, ah)).webp({ lossless: true, exact: true, effort: 6 }).toBuffer()
+  const meta = await sharp(bytes, { animated: true }).metadata()
+  assert.equal(meta.pages ?? 1, 1)
+  assert.equal(meta.width, aw)
+  assert.equal(meta.height, ah)
+  assert.equal(meta.channels, 4)
+  const decoded = await sharp(bytes).ensureAlpha().raw().toBuffer()
+  assert(decoded.equals(pixels), 'Atlas was not encoded losslessly')
+  return bytes
+}
 async function contact(sets){
   const pixels=Buffer.alloc(4*W*4*H*4)
   for(let i=0;i<16;i++) place(i<4?sets.idles[i]:sets.work[i-4],pixels,W*4,W*(i%4),H*Math.floor(i/4),W,H)
@@ -158,7 +213,7 @@ async function encodeRect(pixels,width,height,left,top,delay){
 function rowOnSheet(pixels,row,cel){
   for(let c=0;c<6;c++)place(cel,pixels,aw,W*c,row*H,W,H)
 }
-async function encode(sets,base){
+async function encodePreview(sets,base){
   const vp8=Buffer.alloc(10)
   vp8[0]=0x12
   vp8.writeUIntLE(aw-1,4,3)
@@ -191,14 +246,14 @@ async function encode(sets,base){
   assert.equal(meta.width,aw)
   assert.equal(meta.pageHeight,ah)
   assert.deepEqual(meta.delay,lengths)
-  console.log('Atlas',bytes.length,'bytes,',period,'ms,',meta.pages,'updates')
+  console.log('Preview',bytes.length,'bytes,',period,'ms,',meta.pages,'pages')
   return bytes
 }
 function packagePet(manifest) {
   const { execFileSync } = require('node:child_process')
-  const packages = path.join(project, 'dist', 'packages')
+  const packages = path.join(dist, 'packages')
   fs.mkdirSync(packages, { recursive: true })
-  const archive = path.join(packages, product.name + '.zip')
+  const archive = path.join(packages, archiveName)
   const files = [petId + '/pet.json', petId + '/' + manifest.spritesheetPath]
   const options = { cwd: path.dirname(dest), windowsHide: true }
   if (process.platform === 'win32') {
@@ -210,24 +265,26 @@ function packagePet(manifest) {
 }
 
 async function build(){
+  checkDistribution(dist, { allowMissing: true })
   fs.mkdirSync(path.join(project,'reports'),{recursive:true})
+  fs.mkdirSync(previews,{recursive:true})
   const sets=await makeActors()
   await contact(sets)
-  const base=await sharp(startSheet).ensureAlpha().raw().toBuffer()
-  const bytes=await encode(sets,base)
+  const base = await makeBase()
+  const staticBytes = await encodeStaticAtlas(sets, base)
+  const previewBytes = await encodePreview(sets, base)
   fs.mkdirSync(dest,{recursive:true})
   const manifest = {
     id: petId,
     displayName: product.displayName,
     description: '你写代码，小埋吃薯片。等你回复时打个盹，任务一完成就翻开漫画。',
-    spritesheetPath: 'spritesheet.webp'
+    spritesheetPath: spriteName
   }
-  fs.writeFileSync(path.join(dest,manifest.spritesheetPath),bytes)
+  fs.writeFileSync(path.join(dest,manifest.spritesheetPath),staticBytes)
   fs.writeFileSync(path.join(dest,'pet.json'),JSON.stringify(manifest,null,2)+'\n')
-  if (process.argv.includes('--package')) packagePet(manifest)
-  return {sets,bytes,base}
+  fs.writeFileSync(path.join(previews, petId + '.webp'), previewBytes)
+  console.log('Static package atlas', staticBytes.length, 'bytes')
+  packagePet(manifest)
+  checkDistribution(dist)
 }
-
-
-
 build().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,9 +1,10 @@
-// All README animations come from the same installed-format WebP.
+// The README shows the installable atlas. The comparison also shows the 34-page preview.
 const sharp = require('./load-sharp.cjs')
 const fs = require('node:fs')
 const path = require('node:path')
 const assert = require('node:assert/strict')
 const durations = require('../timing.cjs')
+const { petId, spriteName } = require('../distribution.cjs')
 const { buildGallery } = require('./readme-gallery.cjs')
 
 const root = path.resolve(__dirname, '../..')
@@ -41,36 +42,30 @@ async function encode(frames, columns) {
 }
 
 async function preview() {
-  const file = path.join(root, 'dist', 'pets', 'umaru-smooth', 'spritesheet.webp')
-  const meta = await sharp(file, { animated: true }).metadata()
-  const actions = durations.map(() => [])
+  const installed = fs.readFileSync(path.join(root, 'dist', 'pets', petId, spriteName))
+  const { data: sheet, info } = await sharp(installed, { animated: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  assert.equal(info.width, 8 * width)
+  assert.equal(info.height, stateNames.length * height)
+  const actions = durations.map((rowDelays, row) => rowDelays.map((delay, column) => {
+    const pixels = Buffer.alloc(width * height * 4)
+    copyCell(sheet, row, column, pixels)
+    return { pixels, delay }
+  }))
+
+  const previewSheet = fs.readFileSync(path.join(previews, petId + '.webp'))
+  const meta = await sharp(previewSheet, { animated: true }).metadata()
   const pair = []
   let time = 0
   for (let i = 0; i < meta.pages; i++) {
-    const page = await sharp(file, { page: i, pages: 1 }).ensureAlpha().raw().toBuffer()
+    const page = await sharp(previewSheet, { page: i, pages: 1 }).ensureAlpha().raw().toBuffer()
     // Quantize the cumulative time to GIF ticks without drifting over the loop.
     const delay = (Math.round((time + meta.delay[i]) / 10) - Math.round(time / 10)) * 10
     time += meta.delay[i]
     const pixels = Buffer.alloc(width * 2 * height * 4)
     for (const [slot, row] of [0, 7].entries()) {
       copyCell(page, row, 0, pixels, 2, slot)
-      const pose = Buffer.alloc(width * height * 4)
-      copyCell(page, row, 0, pose)
-      const last = actions[row].at(-1)
-      if (last && last.pixels.equals(pose)) last.delay += delay
-      else actions[row].push({ pixels: pose, delay })
     }
     pair.push({ pixels, delay })
-    if (i === 0) {
-      // The other seven rows advance by column, independent of WebP page.
-      for (const row of [1, 2, 3, 4, 5, 6, 8]) {
-        actions[row] = durations[row].map((delay, column) => {
-          const pixels = Buffer.alloc(width * height * 4)
-          copyCell(page, row, column, pixels)
-          return { pixels, delay }
-        })
-      }
-    }
   }
   assert.equal(time, 1640)
   assert.equal(stateNames.length, actions.length)
@@ -91,7 +86,7 @@ async function preview() {
     fs.writeFileSync(path.join(states, name + '.gif'), await encode(frames, 1))
     console.log(name, frames.length, 'frames', frames.reduce((ms, f) => ms + f.delay, 0), 'ms')
   }
-  fs.writeFileSync(path.join(previews, 'umaru-smooth.gif'), sideBySide)
+  fs.writeFileSync(path.join(previews, petId + '.gif'), sideBySide)
   fs.writeFileSync(path.join(images, 'idle-work.gif'), sideBySide)
   fs.writeFileSync(path.join(images, 'actions.gif'), allActions)
   fs.writeFileSync(path.join(images, 'gallery.svg'), gallery)
@@ -99,10 +94,11 @@ async function preview() {
   console.log('Umaru Pet GIFs:', pair.length, 'paired frames,', sequence.length, 'frames across', actions.length, 'actions')
 
   const template = fs.readFileSync(path.join(__dirname, 'compare.template.html'), 'utf8')
-  const base = path.join(root, 'dist', 'pets', 'umaru-live', 'spritesheet.webp')
   fs.writeFileSync(path.join(previews, 'umaru-compare.html'), template
-    .replace('ORIGINALDATA', fs.readFileSync(base).toString('base64'))
-    .replace('SMOOTHDATA', fs.readFileSync(file).toString('base64')))
+    .replace('INSTALLED_DATA', installed.toString('base64'))
+    .replace('PREVIEW_DATA', previewSheet.toString('base64'))
+    .replace('IDLE_DELAYS', JSON.stringify(durations[0]))
+    .replace('WORK_DELAYS', JSON.stringify(durations[7])))
 }
 
 preview().catch(error => { console.error(error); process.exitCode = 1 })

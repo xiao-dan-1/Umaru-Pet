@@ -3,6 +3,7 @@
 ## Scope
 
 Reviewed the existing builders, package manifests, generated atlases, browser probe, and local Codex copies on December 27, 2026.
+The current static installation format is documented in the [project specification](PROJECT_SPEC.md#文件约定).
 
 ## Findings and changes
 
@@ -10,15 +11,15 @@ Reviewed the existing builders, package manifests, generated atlases, browser pr
 
 - Existing builders are deterministic, but the repository had no single project entry point for package verification.
 - Added `package.json` scripts and `src/qa/verify-project.cjs`.
-- The gate models the real artifact split. `umaru` and `umaru-live` are static atlases. `umaru-smooth` is an animated WebP with 34 complete atlas pages.
-- The gate checks manifest path safety, package identity, exact geometry, unused cells, transparent RGB residue, animated-page timing, stable non-animated rows, and installed-copy byte equality.
+- At the time of review, `umaru` and `umaru-live` were static atlases and `umaru-smooth` was an animated WebP with 34 complete atlas pages.
+- The gate checked manifest path safety, package identity, exact geometry, unused cells, transparent RGB residue, animated-page timing, stable non-animated rows, and installed-copy byte equality.
 
 ### L2 static analysis and tests
 
 - Before this review there was no repository test command and no mutation test.
 - Added `npm run verify:self-test`.
-- The gate creates two negative mutations and expects both to fail. An animated atlas is rejected when checked as a static package, and a manifest ID mismatch is rejected.
-- The first implementation of the gate failed on the existing static package because that package intentionally repeats one frame. It also treated the smooth animated WebP as static. Those are now explicit package contracts instead of hidden assumptions.
+- The gate included two negative cases for an animated atlas in a static package and a manifest ID mismatch.
+- The initial gate needed an adjustment for a reference pet that intentionally repeated one frame and for the animated package built at that time.
 
 ### L3 runtime verification
 

@@ -1,13 +1,11 @@
 {
   "name": "umaru-pet",
-  "displayName": "Umaru Pet",
+  "displayName": "umaru",
   "version": "1.0.0",
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "build": "node src/build-live.cjs && node src/build-smooth.cjs --package && node src/qa/preview-smooth.cjs",
-    "build:windows": "node src/windows/build.cjs",
-    "build:live": "node src/build-live.cjs",
+    "build": "npm run build:smooth && npm run preview:smooth",
     "build:smooth": "node src/build-smooth.cjs",
     "preview:smooth": "node src/qa/preview-smooth.cjs",
     "verify": "node src/qa/verify-project.cjs",

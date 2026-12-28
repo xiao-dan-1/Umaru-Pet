@@ -19,8 +19,8 @@ button:hover,button:focus-visible{border-color:var(--orange);color:var(--orange)
 .grid>div:nth-child(3n){border-left:1px solid var(--fine);color:var(--orange)}
 .grid>div:nth-child(3n+1){font-size:14px;opacity:.78}
 .cel{width:var(--size);aspect-ratio:12 / 13;background-repeat:no-repeat;background-size:800% 900%;display:block}
-.old{background-image:url(data:image/webp;base64,ORIGINALDATA)}
-.new{background-image:url(data:image/webp;base64,SMOOTHDATA)}
+.installed{background-image:url(data:image/webp;base64,INSTALLED_DATA)}
+.preview{background-image:url(data:image/webp;base64,PREVIEW_DATA)}
 footer{margin-top:17px;font-size:13px;line-height:1.7;opacity:.78}
 body.small{--size:round(down,min(27vw,96px),12px)}
 @media(max-width:480px){.grid>div{padding:12px 0}header{gap:15px}main{padding:18px 10px}.grid{margin-top:15px}}
@@ -30,27 +30,29 @@ body.small{--size:round(down,min(27vw,96px),12px)}
 <button id="size" type="button">缩到 96 像素</button>
 <button id="theme" type="button">深色背景</button>
 </div></header>
-<section class="grid" aria-label="待机和工作动作优化前后的同步对照">
-<div></div><div>优化前</div><div>优化后</div>
-<div>待机</div><div><span class="cel old" data-row="0"></span></div><div><span class="cel new" data-row="0"></span></div>
-<div>工作</div><div><span class="cel old" data-row="7"></span></div><div><span class="cel new" data-row="7"></span></div>
+<section class="grid" aria-label="安装版与流畅预览的待机和工作动作">
+<div></div><div>安装版</div><div>流畅预览</div>
+<div>待机</div><div><span class="cel installed" data-row="0"></span></div><div><span class="cel preview" data-row="0"></span></div>
+<div>工作</div><div><span class="cel installed" data-row="7"></span></div><div><span class="cel preview" data-row="7"></span></div>
 </section>
-<footer><span>两边使用相同的 Codex 切帧间隔，连续循环播放。</span><span>实际显示大小随桌宠设置变化。</span></footer>
+<footer>本页循环展示每个动作。桌面上的动作切换由 Codex 控制。</footer>
 </main>
 <script>
 const size=document.getElementById("size"),theme=document.getElementById("theme");
 size.onclick=()=>size.textContent=document.body.classList.toggle("small")?"放大查看":"缩到 96 像素";
 theme.onclick=()=>theme.textContent=document.body.classList.toggle("dark")?"浅色背景":"深色背景";
 function run(row,ms){
- const cells=Array.from(document.querySelectorAll('[data-row="'+row+'"]'))
+ const installed=document.querySelector('.installed[data-row="'+row+'"]')
+ const rowPosition=(100*row/8)+"%"
+ document.querySelector('.preview[data-row="'+row+'"]').style.backgroundPosition="0% "+rowPosition
  let index=0
  function step(){
-   for(const c of cells)c.style.backgroundPosition=(100*index/7)+"% "+(100*row/8)+"%";
+   installed.style.backgroundPosition=(100*index/7)+"% "+rowPosition;
    const delay=ms[index];index=(index+1)%ms.length;setTimeout(step,delay)
  }
  step()
 }
-run(0,[1680,660,660,840,840,1920])
-run(7,[120,120,120,120,120,220])
+run(0,IDLE_DELAYS)
+run(7,WORK_DELAYS)
 </script>
 </html>
