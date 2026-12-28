@@ -8,26 +8,35 @@
 
 | 目标 | 入口 |
 | --- | --- |
-| 安装桌宠 | [使用本地 ZIP 或已解压的文件夹](#安装与校验) |
+| 安装桌宠 | [下载并校验 v1.1.0](#安装与校验) |
 | 重新生成 | `npm run build` |
 | 检查生成结果 | `npm run verify:self-test` |
 | 检查浏览器预览 | `npm run verify:browser` |
 
 ## 安装与校验
 
-### 选择安装来源
+### 下载安装包
 
-**Codex v1** 是桌宠格式。GitHub Release **v1.0.0** 是旧版发布包，使用 34 页动画 WebP，与当前要求的单页静态图集不兼容。即使 ZIP 同名，也要先检查图集。
+下载 [umaru-pet.zip · v1.1.0](https://github.com/xiao-dan-1/Umaru-Pet/releases/download/v1.1.0/umaru-pet.zip)，解压前核对 SHA-256。可使用[配套校验文件](https://github.com/xiao-dan-1/Umaru-Pet/releases/download/v1.1.0/umaru-pet.zip.sha256)或直接比对下方数值。
 
-1. 用户提供了 ZIP 或 `umaru-smooth` 文件夹时，直接校验指定来源。
-2. 未指定来源时，只在 Umaru Pet 项目根目录下依次检查 `dist/packages/umaru-pet.zip` 和 `dist/pets/umaru-smooth/`。前者不存在时再检查后者。
-3. 如果找不到项目或安装包，请用户提供兼容的 ZIP、已解压的文件夹或完整路径。不要扩大搜索范围，也不要自动下载旧版。
+```text
+f296e8aaa0e47dcd4ffd296696a2a4d824887f908c6c5f0d430b04957270a9b5
+```
 
-GitHub 源码不含 `dist/` 和原画。只有仓库链接时无法直接安装。已备齐五张原画的维护者可以[从本地原画构建](#本地构建)。
+**给 AI 助手**　用户未指定来源时，直接下载上面的发布附件。不要扫描本机目录、下载 GitHub 自动生成的源码压缩包或回退到旧版 `v1.0.0`。旧版使用 34 页动画图集。下载失败或校验值不符时停止安装，保留现有桌宠并报告原因。
+
+<details>
+<summary>离线安装与本地构建</summary>
+
+用户指定本地 ZIP 或已解压的 `umaru-smooth` 文件夹时，直接检查该来源。发布版 ZIP 使用上面的校验值。自行构建的 ZIP 可能因打包时间不同而具有不同的校验值，请在对应项目根目录运行 `npm run verify` 核对内容。
+
+本地构建的 ZIP 位于 `dist/packages/umaru-pet.zip`，对应文件夹为 `dist/pets/umaru-smooth/`。GitHub 源码不含安装包和原画。已备齐原画的维护者可以[从本地原画构建](#本地构建)。
+
+</details>
 
 ### 安装前检查
 
-确认安装包仅含以下两个普通文件。若来源是已解压的文件夹，直接检查其中的文件。
+确认 ZIP 仅含以下两个普通文件，拒绝绝对路径、越级路径、链接和重复条目。解压到临时目录后再检查内容。若来源是已解压的文件夹，直接检查其中的文件。
 
 ```text
 umaru-smooth/

@@ -33,20 +33,13 @@
 
 <h2><a name="安装"></a>把小埋带回桌面</h2>
 
-**先准备好 `umaru-pet.zip` 或已解压的 `umaru-smooth` 文件夹。**<br>
-GitHub 源码不含安装包和原画。旧版 Release `v1.0.0` 使用多页图集，与当前安装要求不兼容。
+**[下载 umaru-pet.zip · v1.1.0](https://github.com/xiao-dan-1/Umaru-Pet/releases/download/v1.1.0/umaru-pet.zip)**　·　[校验值](https://github.com/xiao-dan-1/Umaru-Pet/releases/download/v1.1.0/umaru-pet.zip.sha256)　·　[更新说明](https://github.com/xiao-dan-1/Umaru-Pet/releases/tag/v1.1.0)
 
-把下面这段发给 AI 助手。安装包在其他目录时，请一并提供完整路径。
+也可以把下面这段发给本机 AI 助手，让它下载并安装。无需克隆仓库或安装 Node.js。
 
 ```text
-请按以下指南安装并验证 Codex 桌宠 umaru。
-https://github.com/xiao-dan-1/Umaru-Pet/blob/main/docs/PROJECT_SPEC.md#安装与校验
-
-优先使用我提供的 ZIP 或 umaru-smooth 文件夹。
-未指定来源时，依次检查本项目的 dist/packages/umaru-pet.zip 和 dist/pets/umaru-smooth/。
-不要在其他目录搜包，也不要下载旧版 Release v1.0.0。
-只安装 Codex v1 单页静态图集。若缺包或校验失败，请停止并提示我提供兼容包或路径。
-安装后请报告安装路径和校验结果。
+请按以下指南下载并安装 Codex 桌宠 umaru v1.1.0，先核对 SHA-256，安装后验证文件并报告路径。
+https://github.com/xiao-dan-1/Umaru-Pet/blob/v1.1.0/docs/PROJECT_SPEC.md#安装与校验
 ```
 
 装好后，在 **设置 → 智能伙伴** 中选择 **umaru**。<br>
